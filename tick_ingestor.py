@@ -94,12 +94,14 @@ async def insert_tick_log(conn, s3_key: str, run_id: str, user_id, data: dict):
     exec_res  = data.get("exec_result", {})
     aspects   = data.get("aspects", {})
 
+    state_vector = data.get("state_vector")
+
     await conn.execute(
         """
         INSERT INTO tick_logs (
             s3_key, run_id, user_id, step, tick_timestamp,
             action_index, action_name,
-            state_signals, logits,
+            state_signals, state_vector, logits,
             reward_step, reward_cumulative, reward_label,
             done,
             llm_prompt, llm_response,
@@ -110,14 +112,14 @@ async def insert_tick_log(conn, s3_key: str, run_id: str, user_id, data: dict):
         ) VALUES (
             $1, $2, $3, $4, $5,
             $6, $7,
-            $8, $9,
-            $10, $11, $12,
-            $13,
-            $14, $15,
-            $16,
-            $17, $18,
-            $19, $20, $21, $22,
-            $23, now()
+            $8, $9, $10,
+            $11, $12, $13,
+            $14,
+            $15, $16,
+            $17,
+            $18, $19,
+            $20, $21, $22, $23,
+            $24, now()
         )
         ON CONFLICT (run_id, step) DO NOTHING
         """,
@@ -129,6 +131,7 @@ async def insert_tick_log(conn, s3_key: str, run_id: str, user_id, data: dict):
         action.get("index"),
         action.get("name"),
         json.dumps(data.get("state_signals", {})),
+        json.dumps(state_vector) if state_vector is not None else None,
         json.dumps(data.get("logits", [])),
         reward.get("step"),
         reward.get("cumulative"),
